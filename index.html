@@ -395,9 +395,9 @@
 
         <form id="transferForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
           <select id="transferProductSelect" class="sm:col-span-2 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:border-indigo-500"></select>
-          <input id="transferQtyInput" type="number" min="1" value="1" placeholder="الكمية للتحويل" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-indigo-500" />
+          <input id="transferQtyInput" type="number" min="1" value="1" placeholder="عدد الكرطونات للتحويل" class="px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-indigo-500" />
           <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold transition">
-            تحويل للمحل
+            تحويل كرطونات للمحل
           </button>
         </form>
       </div>
@@ -408,11 +408,12 @@
           <thead class="bg-slate-50 text-slate-600 text-xs font-extrabold border-b border-slate-200">
             <tr>
               <th class="p-3.5">المنتج</th>
-              <th class="p-3.5 bg-indigo-50/60 text-indigo-900">الديبو (كمية)</th>
-              <th class="p-3.5 bg-indigo-50/60 text-indigo-900">ثمن الجملة</th>
+              <th class="p-3.5 bg-indigo-50/60 text-indigo-900">الديبو (كرطونة)</th>
+              <th class="p-3.5 bg-indigo-50/60 text-indigo-900">ثمن الكرطونة</th>
               <th class="p-3.5 bg-indigo-50/60 text-indigo-900">مجموع الديبو</th>
-              <th class="p-3.5 bg-sky-50/60 text-sky-900">المحل (كمية)</th>
-              <th class="p-3.5 bg-sky-50/60 text-sky-900">ثمن التقسيط</th>
+              <th class="p-3.5 bg-sky-50/60 text-sky-900">المحل (حبة)</th>
+              <th class="p-3.5 bg-sky-50/60 text-sky-900">ثمن الحبة</th>
+              <th class="p-3.5">حبة/كرطونة</th>
               <th class="p-3.5">الحد الأدنى</th>
               <th class="p-3.5">تنبيه</th>
             </tr>
@@ -471,11 +472,26 @@
 
           <div class="grid grid-cols-3 gap-2.5">
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">ثمن الجملة</label>
+              <label class="block text-xs font-bold text-indigo-800 mb-1">الديبو (كرطونة)</label>
+              <input id="prodDepotQty" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-indigo-50/50 border border-indigo-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-sky-800 mb-1">المحل (حبة)</label>
+              <input id="prodShopQty" type="number" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-sky-50/50 border border-sky-200 text-sm font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-amber-800 mb-1">حبة فالكرطونة</label>
+              <input id="prodUnitsPerCarton" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl bg-amber-50/60 border border-amber-200 text-sm font-bold" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ثمن الكرطونة</label>
               <input id="prodWholesale" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-600 mb-1">ثمن التقسيط</label>
+              <label class="block text-xs font-bold text-slate-600 mb-1">ثمن الحبة</label>
               <input id="prodRetail" type="number" step="0.01" min="0" value="0" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold" />
             </div>
             <div>
@@ -737,6 +753,7 @@
         photo: '',
         depotQty: 40,
         shopQty: 6,
+        unitsPerCarton: 12,
         wholesalePrice: 38,
         retailPrice: 52,
         minStock: 4
@@ -749,6 +766,7 @@
         photo: '',
         depotQty: 25,
         shopQty: 2,
+        unitsPerCarton: 6,
         wholesalePrice: 32,
         retailPrice: 41,
         minStock: 5
@@ -761,6 +779,7 @@
         photo: '',
         depotQty: 18,
         shopQty: 9,
+        unitsPerCarton: 12,
         wholesalePrice: 24,
         retailPrice: 36,
         minStock: 3
@@ -1284,9 +1303,10 @@
     function renderTransferSelect() {
       const sel = document.getElementById('transferProductSelect');
       if (!sel) return;
-      sel.innerHTML = state.products.map(p =>
-        `<option value="${p.id}">${p.name} (الديبو: ${p.depotQty} | المحل: ${p.shopQty})</option>`
-      ).join('');
+      sel.innerHTML = state.products.map(p => {
+        const upc = Math.max(1, Number(p.unitsPerCarton) || 1);
+        return `<option value="${p.id}">${p.name} (الديبو: ${p.depotQty} كرطونة × ${upc} | المحل: ${p.shopQty} حبة)</option>`;
+      }).join('');
     }
 
     function renderManagerStockTable() {
@@ -1294,15 +1314,17 @@
       if (!tbody) return;
       tbody.innerHTML = state.products.map(p => {
         const isLow = Number(p.shopQty) <= Number(p.minStock);
+        const upc = Math.max(1, Number(p.unitsPerCarton) || 1);
         const depotSum = Number(p.depotQty) * Number(p.wholesalePrice);
         return `
           <tr class="${isLow ? 'bg-rose-50/70' : 'hover:bg-slate-50'}">
             <td class="p-3.5 font-extrabold text-slate-900">${p.name}</td>
-            <td class="p-3.5 bg-indigo-50/40 font-extrabold text-indigo-900">${p.depotQty}</td>
+            <td class="p-3.5 bg-indigo-50/40 font-extrabold text-indigo-900">${p.depotQty} كرطونة</td>
             <td class="p-3.5 bg-indigo-50/40 font-bold text-indigo-700">${fmtMoney(p.wholesalePrice)}</td>
             <td class="p-3.5 bg-indigo-50/40 font-extrabold text-indigo-900">${fmtMoney(depotSum)}</td>
-            <td class="p-3.5 bg-sky-50/40 font-extrabold ${isLow ? 'text-rose-600' : 'text-sky-900'}">${p.shopQty}</td>
+            <td class="p-3.5 bg-sky-50/40 font-extrabold ${isLow ? 'text-rose-600' : 'text-sky-900'}">${p.shopQty} حبة</td>
             <td class="p-3.5 bg-sky-50/40 font-bold text-sky-700">${fmtMoney(p.retailPrice)}</td>
+            <td class="p-3.5 font-bold text-amber-700">${upc}</td>
             <td class="p-3.5 text-slate-600">${p.minStock}</td>
             <td class="p-3.5">
               ${isLow ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-xs font-extrabold">أحمر</span>' : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">مزيان</span>'}
@@ -1316,17 +1338,20 @@
       const countEl = document.getElementById('productsCountLabel');
       if (countEl) countEl.textContent = `${state.products.length} منتج`;
       if (!wrap) return;
-      wrap.innerHTML = state.products.map(p => `
+      wrap.innerHTML = state.products.map(p => {
+        const upc = Math.max(1, Number(p.unitsPerCarton) || 1);
+        return `
         <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
           <div class="min-w-0">
             <p class="font-extrabold text-sm text-slate-900 truncate">${p.name}</p>
-            <p class="text-xs text-slate-500">باركود: ${p.barcode || '—'} • ديبو: ${p.depotQty} • محل: ${p.shopQty}</p>
+            <p class="text-xs text-slate-500">باركود: ${p.barcode || '—'} • ديبو: ${p.depotQty} كرطونة (${upc} حبة/ك) • محل: ${p.shopQty} حبة</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button type="button" onclick="editProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold hover:bg-indigo-100">تعديل</button>
             <button type="button" onclick="deleteProduct('${p.id}')" class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100">حذف</button>
           </div>
-        </div>`).join('');
+        </div>`;
+      }).join('');
     }
 
     function editProduct(id) {
@@ -1339,6 +1364,7 @@
       document.getElementById('prodBarcode').value = p.barcode || '';
       document.getElementById('prodDepotQty').value = p.depotQty;
       document.getElementById('prodShopQty').value = p.shopQty;
+      document.getElementById('prodUnitsPerCarton').value = Math.max(1, Number(p.unitsPerCarton) || 1);
       document.getElementById('prodWholesale').value = p.wholesalePrice;
       document.getElementById('prodRetail').value = p.retailPrice;
       document.getElementById('prodMinStock').value = p.minStock;
@@ -1611,18 +1637,20 @@
       document.getElementById('transferForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('transferProductSelect').value;
-        const qty = Number(document.getElementById('transferQtyInput').value);
+        const cartons = Number(document.getElementById('transferQtyInput').value);
         const p = state.products.find(x => x.id === id);
-        if (!p || qty <= 0) return;
-        if (p.depotQty < qty) {
-          showToast('الكمية في الديبو ما كافياش', 'error');
+        if (!p || cartons <= 0) return;
+        if (Number(p.depotQty) < cartons) {
+          showToast('عدد الكرطونات في الديبو ما كافيش', 'error');
           return;
         }
-        p.depotQty = Number(p.depotQty) - qty;
-        p.shopQty = Number(p.shopQty) + qty;
+        const upc = Math.max(1, Number(p.unitsPerCarton) || 1);
+        const addedUnits = cartons * upc;
+        p.depotQty = Number(p.depotQty) - cartons;
+        p.shopQty = Number(p.shopQty) + addedUnits;
         await saveToIDB();
         playBeep(true);
-        showToast(`تم تحويل ${qty} من ${p.name} إلى المحل`, 'success');
+        showToast(`تم تحويل ${cartons} كرطونة (${addedUnits} حبة) من ${p.name} إلى المحل`, 'success');
         renderAll();
       });
 
@@ -1653,6 +1681,7 @@
           barcode: document.getElementById('prodBarcode').value.trim(),
           depotQty: Math.max(0, Number(document.getElementById('prodDepotQty').value)),
           shopQty: Math.max(0, Number(document.getElementById('prodShopQty').value)),
+          unitsPerCarton: Math.max(1, Number(document.getElementById('prodUnitsPerCarton').value) || 1),
           wholesalePrice: Math.max(0, Number(document.getElementById('prodWholesale').value)),
           retailPrice: Math.max(0, Number(document.getElementById('prodRetail').value)),
           minStock: Math.max(0, Number(document.getElementById('prodMinStock').value)),
