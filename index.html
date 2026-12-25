@@ -1055,7 +1055,7 @@
     }
 
     // =========================================================================
-    // 4. PWA, Bluetooth Thermal Printer & Shift Z-Report
+    // 4. PWA, Bluetooth Thermal Printer (Direct ESC/POS) & Shift Z-Report
     // =========================================================================
     function setupPWA() {
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -1068,24 +1068,122 @@
 
     async function connectBluetoothPrinter() {
       if (!navigator.bluetooth) {
-        showToast('متصفحك لا يدعم Web Bluetooth؛ استعمل زر طباعة آخر فاتورة', 'info');
+        showToast('متصفحك لا يدعم Web Bluetooth؛ استعمل Chrome على أندرويد', 'info');
         return;
       }
       try {
+        const optionalServices = [
+          '000018f0-0000-1000-8000-00805f9b34fb',
+          '49535343-fe7d-4ae5-8fa9-9fafd205e455',
+          'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+          '0000ff00-0000-1000-8000-00805f9b34fb',
+          '0000ffe0-0000-1000-8000-00805f9b34fb'
+        ];
         btPrinterDevice = await navigator.bluetooth.requestDevice({
           acceptAllDevices: true,
-          optionalServices: ['000018f0-0000-1000-8000-00805f9b34fb']
+          optionalServices
         });
         const server = await btPrinterDevice.gatt.connect();
-        const service = await server.getPrimaryService('000018f0-0000-1000-8000-00805f9b34fb');
-        btPrinterCharacteristic = await service.getCharacteristic('00002af1-0000-1000-8000-00805f9b34fb');
+        let foundChar = null;
+        const services = await server.getPrimaryServices();
+        for (const service of services) {
+          const chars = await service.getCharacteristics();
+          for (const c of chars) {
+            if (c.properties.write || c.properties.writeWithoutResponse) {
+              foundChar = c;
+              break;
+            }
+          }
+          if (foundChar) break;
+        }
+        if (!foundChar) throw new Error('No writable characteristic found');
+        btPrinterCharacteristic = foundChar;
         const label = document.getElementById('btPrinterLabel');
-        if (label) label.textContent = btPrinterDevice.name || 'متصلة';
-        showToast('تم ربط الطابعة الحرارية بنجاح', 'success');
+        if (label) label.textContent = `${btPrinterDevice.name || 'BT'} ✓`;
+        showToast('تم ربط طابعة البلوتوث بنجاح! الطباعة دابا مباشرة', 'success');
       } catch (err) {
         console.warn('BT Printer skipped:', err);
-        showToast('لم يتم الاتصال بالطابعة', 'error');
+        showToast('لم يتم الاتصال بالطابعة، عاود جرّب', 'error');
       }
+    }
+
+    async function sendRawBytesToBluetooth(uint8Array) {
+      if (!btPrinterCharacteristic) return false;
+      try {
+        if (btPrinterDevice && !btPrinterDevice.gatt.connected) {
+          await btPrinterDevice.gatt.connect();
+        }
+        const chunkSize = 100;
+        for (let i = 0; i < uint8Array.length; i += chunkSize) {
+          const chunk = uint8Array.slice(i, i + chunkSize);
+          if (btPrinterCharacteristic.properties.writeWithoutResponse) {
+            await btPrinterCharacteristic.writeValueWithoutResponse(chunk);
+          } else {
+            await btPrinterCharacteristic.writeValue(chunk);
+          }
+          await new Promise(r => setTimeout(r, 25));
+        }
+        return true;
+      } catch (err) {
+        console.error('BT write error:', err);
+        return false;
+      }
+    }
+
+    function buildEscPosReceipt(sale) {
+      const encoder = new TextEncoder();
+      const lines = [];
+      lines.push('        NOVA SHOP        ');
+      lines.push('--------------------------------');
+      lines.push(`Receipt: ${sale.id}`);
+      lines.push(`Date: ${new Date(sale.at).toLocaleString('en-GB')}`);
+      if (sale.cashier) lines.push(`Cashier: ${sale.cashier}`);
+      lines.push('--------------------------------');
+      (sale.items || []).forEach(it => {
+        const lineTotal = (it.qty * it.price).toFixed(2);
+        lines.push(`${it.name}`);
+        lines.push(`  ${it.qty} x ${Number(it.price).toFixed(2)} = ${lineTotal} DH`);
+      });
+      lines.push('--------------------------------');
+      lines.push(`TOTAL: ${Number(sale.total).toFixed(2)} DH`);
+      if (sale.paid > 0) {
+        lines.push(`PAID : ${Number(sale.paid).toFixed(2)} DH`);
+        lines.push(`CHANGE: ${Number(sale.change).toFixed(2)} DH`);
+      }
+      lines.push('--------------------------------');
+      lines.push('     Thank You! / شكرا لكم     ');
+      lines.push('\n\n\n');
+      const init = new Uint8Array([0x1B, 0x40]);
+      const body = encoder.encode(lines.join('\n'));
+      const full = new Uint8Array(init.length + body.length);
+      full.set(init, 0);
+      full.set(body, init.length);
+      return full;
+    }
+
+    function buildEscPosZReport(report) {
+      const encoder = new TextEncoder();
+      const lines = [];
+      lines.push('        NOVA SHOP        ');
+      lines.push('     Z-REPORT / تصفية لاكيص     ');
+      lines.push('================================');
+      lines.push(`Cashier: ${report.cashierName}`);
+      lines.push(`Next   : ${report.nextCashierName}`);
+      lines.push(`Start  : ${new Date(report.startedAt).toLocaleString('en-GB')}`);
+      lines.push(`End    : ${new Date(report.endedAt).toLocaleString('en-GB')}`);
+      lines.push('--------------------------------');
+      lines.push(`Invoices: ${report.salesCount}`);
+      lines.push(`Items   : ${report.itemsCount}`);
+      lines.push(`TOTAL   : ${Number(report.total).toFixed(2)} DH`);
+      lines.push('================================');
+      lines.push('Sign: ___________________');
+      lines.push('\n\n\n');
+      const init = new Uint8Array([0x1B, 0x40]);
+      const body = encoder.encode(lines.join('\n'));
+      const full = new Uint8Array(init.length + body.length);
+      full.set(init, 0);
+      full.set(body, init.length);
+      return full;
     }
 
     function getCurrentShiftStats() {
@@ -1115,7 +1213,14 @@
       setTimeout(() => document.getElementById('newCashierNameInput').focus(), 60);
     }
 
-    function printShiftZReport(report) {
+    async function printShiftZReport(report) {
+      if (btPrinterCharacteristic) {
+        const ok = await sendRawBytesToBluetooth(buildEscPosZReport(report));
+        if (ok) {
+          showToast('تمت طباعة ورقة تصفية لاكيص فالبلوتوث بنجاح', 'success');
+          return;
+        }
+      }
       const area = document.getElementById('thermalReceiptPrintArea');
       if (!area) return;
       const width = state.paperWidth === '80mm' ? '76mm' : '54mm';
@@ -1181,11 +1286,18 @@
       setTimeout(() => printShiftZReport(report), 200);
     }
 
-    function printLastReceipt() {
+    async function printLastReceipt() {
       const sale = state.sales[0];
       if (!sale) {
         showToast('لا توجد فاتورة للطباعة بعد', 'info');
         return;
+      }
+      if (btPrinterCharacteristic) {
+        const ok = await sendRawBytesToBluetooth(buildEscPosReceipt(sale));
+        if (ok) {
+          showToast('تمت طباعة الفاتورة فالبلوتوث بنجاح', 'success');
+          return;
+        }
       }
       const area = document.getElementById('thermalReceiptPrintArea');
       if (!area) return;
