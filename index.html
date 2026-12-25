@@ -113,6 +113,10 @@
               <span id="cloudSyncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
               <span id="cloudSyncText">غير متصل بالسحابة</span>
             </span>
+            <span class="text-slate-300">•</span>
+            <span id="activeCashierBadge" class="inline-flex items-center gap-1 text-amber-700 font-bold bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200">
+              الخدام: <span id="activeCashierNameText">الخدام 1</span>
+            </span>
             <span class="hidden sm:inline text-slate-300">•</span>
             <span id="scannerIndicator" class="hidden sm:inline-flex items-center gap-1 text-indigo-600 font-semibold">
               سكانر الباركود جاهز
@@ -130,6 +134,15 @@
             <line x1="12" y1="15" x2="12" y2="3" />
           </svg>
           <span>تثبيت التطبيق</span>
+        </button>
+
+        <button id="switchCashierBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white shadow-sm flex items-center gap-1.5 transition" title="إنهاء نوبة الخدام وطباعة ورقة تصفية لاكيص">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <polyline points="17 11 19 13 23 9" />
+          </svg>
+          <span>تبديل الخدام (تصفية لاكيص)</span>
         </button>
 
         <button id="btPrinterBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white flex items-center gap-1.5 transition" title="ربط طابعة حرارية Bluetooth">
@@ -296,6 +309,17 @@
               <span>المجموع (تقسيط)</span>
               <span id="cartTotal" class="text-indigo-600">0.00 د.م</span>
             </div>
+            <!-- خانة المبلغ المدفوع والباقي (الصرف) -->
+            <div class="pt-2 space-y-2 border-t border-dashed border-slate-200">
+              <div class="flex items-center justify-between gap-2">
+                <label for="amountPaidInput" class="text-xs font-extrabold text-slate-700 whitespace-nowrap">المبلغ المدفوع:</label>
+                <input id="amountPaidInput" type="number" min="0" step="0.5" placeholder="0.00" class="w-28 text-left px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-extrabold text-slate-900 focus:outline-none focus:border-indigo-500" />
+              </div>
+              <div class="flex items-center justify-between text-sm">
+                <span class="font-bold text-slate-600">الباقي (الصرف):</span>
+                <span id="changeDueDisplay" class="font-extrabold text-emerald-600">0.00 د.م</span>
+              </div>
+            </div>
           </div>
 
           <button id="checkoutBtn" type="button" disabled class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white font-extrabold text-sm shadow-lg shadow-indigo-500/20 transition">
@@ -316,6 +340,17 @@
               <option value="58mm">ورق 58mm (POS58D)</option>
               <option value="80mm">ورق 80mm</option>
             </select>
+          </div>
+
+          <!-- Current Shift Summary + Quick Switch Cashier -->
+          <div class="p-3 rounded-xl bg-amber-50/90 border border-amber-200 flex items-center justify-between gap-2">
+            <div class="text-xs">
+              <p class="font-extrabold text-amber-900">صندوق النوبة (<span id="shiftCashierInline">الخدام 1</span>)</p>
+              <p class="text-amber-800 font-bold mt-0.5">الطوطال: <span id="shiftTotalInline">0.00 د.م</span> • <span id="shiftCountInline">0</span> فاتورة</p>
+            </div>
+            <button type="button" onclick="openSwitchCashierModal()" class="px-2.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold whitespace-nowrap transition">
+              تصفية وطبع
+            </button>
           </div>
 
           <!-- Recent Sales Log -->
@@ -459,17 +494,6 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-bold text-indigo-800 mb-1">كمية الديبو</label>
-              <input id="prodDepotQty" type="number" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-indigo-50/50 border border-indigo-200 text-sm font-bold" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-sky-800 mb-1">كمية المحل</label>
-              <input id="prodShopQty" type="number" min="0" value="0" class="w-full px-3.5 py-2.5 rounded-xl bg-sky-50/50 border border-sky-200 text-sm font-bold" />
-            </div>
-          </div>
-
           <div class="grid grid-cols-3 gap-2.5">
             <div>
               <label class="block text-xs font-bold text-indigo-800 mb-1">الديبو (كرطونة)</label>
@@ -484,6 +508,15 @@
               <input id="prodUnitsPerCarton" type="number" min="1" value="1" class="w-full px-3 py-2.5 rounded-xl bg-amber-50/60 border border-amber-200 text-sm font-bold" />
             </div>
           </div>
+
+          <!-- خيار خاص بسجائر بالجملة (طروسة) -->
+          <label class="flex items-center gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200 cursor-pointer">
+            <input id="prodIsCigaretteWholesale" type="checkbox" class="w-4 h-4 accent-amber-600 rounded" />
+            <div>
+              <span class="block text-xs font-extrabold text-amber-900">سجائر بالجملة (طروسة)</span>
+              <span class="block text-[10px] text-amber-700">ملي تفعلها كيتباع في الكاشير بـ <strong>ثمن الجملة / الكرطونة</strong> ديريكت</span>
+            </div>
+          </label>
 
           <div class="grid grid-cols-3 gap-2.5">
             <div>
@@ -602,6 +635,38 @@
     </div>
   </div>
 
+  <!-- Switch Cashier / Z-Report Modal -->
+  <div id="switchCashierModal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 space-y-4 shadow-2xl">
+      <div class="text-center space-y-1">
+        <h3 class="text-lg font-extrabold text-slate-900">تبديل الخدام وتصفية لاكيص</h3>
+        <p class="text-xs text-slate-500">غادي تخرج ورقة حرارية فيها طوطال لاكيص ديال الخدام الحالي، ويتصفّر الحساب للخدام الجديد.</p>
+      </div>
+      <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs space-y-1">
+        <div class="flex justify-between font-bold text-amber-900">
+          <span>الخدام الحالي:</span>
+          <span id="modalCurrentCashier">الخدام 1</span>
+        </div>
+        <div class="flex justify-between font-bold text-amber-900">
+          <span>عدد الفواتير:</span>
+          <span id="modalShiftCount">0</span>
+        </div>
+        <div class="flex justify-between font-extrabold text-sm text-amber-950 pt-1 border-t border-amber-200/80">
+          <span>طوطال لاكيص:</span>
+          <span id="modalShiftTotal">0.00 د.م</span>
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold text-slate-600 mb-1">اسم الخدام الجديد:</label>
+        <input id="newCashierNameInput" type="text" placeholder="مثال: أمين / الخدام 2" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold focus:outline-none focus:border-amber-500" />
+      </div>
+      <div class="flex gap-2">
+        <button id="cancelSwitchCashierBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-sm">إلغاء</button>
+        <button id="confirmSwitchCashierBtn" type="button" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-extrabold text-sm">طباعة وتصفير</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Camera Scanner Modal -->
   <div id="cameraModal" class="fixed inset-0 z-50 hidden bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-4 shadow-2xl">
@@ -716,6 +781,9 @@
         await setDoc(ref, {
           products: payload.products,
           sales: payload.sales,
+          shifts: payload.shifts,
+          currentCashier: payload.currentCashier,
+          shiftStartedAt: payload.shiftStartedAt,
           managerPin: payload.managerPin,
           shopName: payload.shopName,
           receiptFooter: payload.receiptFooter,
@@ -794,6 +862,9 @@
       shopName: 'متجر تاجر برو',
       receiptFooter: 'شكراً لزيارتكم ومرحباً بكم دائماً',
       paperWidth: '58mm',
+      currentCashier: 'الخدام 1',
+      shiftStartedAt: new Date().toISOString(),
+      shifts: [],
       products: [],
       cart: [],
       sales: [],
@@ -840,6 +911,9 @@
         if (saved && Array.isArray(saved.products)) {
           state.products = saved.products;
           state.sales = Array.isArray(saved.sales) ? saved.sales : [];
+          state.shifts = Array.isArray(saved.shifts) ? saved.shifts : [];
+          state.currentCashier = saved.currentCashier || 'الخدام 1';
+          state.shiftStartedAt = saved.shiftStartedAt || new Date().toISOString();
           state.managerPin = saved.managerPin || '1234';
           state.soundEnabled = saved.soundEnabled !== false;
           state.shopName = saved.shopName || 'متجر تاجر برو';
@@ -865,6 +939,9 @@
         store.put({
           products: state.products,
           sales: state.sales,
+          shifts: state.shifts,
+          currentCashier: state.currentCashier,
+          shiftStartedAt: state.shiftStartedAt,
           managerPin: state.managerPin,
           soundEnabled: state.soundEnabled,
           shopName: state.shopName,
@@ -887,6 +964,17 @@
     // =========================================================================
     function fmtMoney(n) {
       return `${(Number(n) || 0).toFixed(2)} د.م`;
+    }
+
+    function fmtShopCartons(units, unitsPerCarton) {
+      const total = Math.max(0, Number(units) || 0);
+      const upc = Math.max(1, Number(unitsPerCarton) || 1);
+      if (upc <= 1) return `${total} حبة`;
+      const cartons = Math.floor(total / upc);
+      const rem = total % upc;
+      if (cartons === 0) return `${rem} حبة`;
+      if (rem === 0) return `${cartons} كرطونة (${total})`;
+      return `${cartons} كرطونة + ${rem} حبة (${total})`;
     }
 
     function showToast(msg, type = 'info') {
@@ -967,7 +1055,7 @@
     }
 
     // =========================================================================
-    // 4. PWA & Bluetooth Thermal Printer
+    // 4. PWA, Bluetooth Thermal Printer & Shift Z-Report
     // =========================================================================
     function setupPWA() {
       window.addEventListener('beforeinstallprompt', (e) => {
@@ -1000,6 +1088,99 @@
       }
     }
 
+    function getCurrentShiftStats() {
+      const startIso = state.shiftStartedAt || '';
+      const shiftSales = state.sales.filter(s => (s.at || '') >= startIso);
+      const total = shiftSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+      const itemsCount = shiftSales.reduce((sum, s) => sum + Number(s.itemsCount || 0), 0);
+      return { salesCount: shiftSales.length, itemsCount, total };
+    }
+
+    function renderShiftSummaryUI() {
+      const stats = getCurrentShiftStats();
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('activeCashierNameText', state.currentCashier || 'الخدام 1');
+      setTxt('shiftCashierInline', state.currentCashier || 'الخدام 1');
+      setTxt('shiftTotalInline', fmtMoney(stats.total));
+      setTxt('shiftCountInline', String(stats.salesCount));
+    }
+
+    function openSwitchCashierModal() {
+      const stats = getCurrentShiftStats();
+      document.getElementById('modalCurrentCashier').textContent = state.currentCashier || 'الخدام 1';
+      document.getElementById('modalShiftCount').textContent = String(stats.salesCount);
+      document.getElementById('modalShiftTotal').textContent = fmtMoney(stats.total);
+      document.getElementById('newCashierNameInput').value = '';
+      document.getElementById('switchCashierModal').classList.remove('hidden');
+      setTimeout(() => document.getElementById('newCashierNameInput').focus(), 60);
+    }
+
+    function printShiftZReport(report) {
+      const area = document.getElementById('thermalReceiptPrintArea');
+      if (!area) return;
+      const width = state.paperWidth === '80mm' ? '76mm' : '54mm';
+      area.innerHTML = `
+        <div style="width:${width}; margin:0 auto; font-size:11px; color:#000; background:#fff;">
+          ${getNovaShopReceiptHeaderHTML()}
+          <div style="text-align:center; font-weight:900; font-size:13px; border-top:2px solid #000; border-bottom:2px solid #000; padding:4px 0; margin:6px 0;">
+            ورقة تصفية لاكيص (Z-REPORT)
+          </div>
+          <div style="font-size:10px; line-height:1.7;">
+            <div><strong>المحل:</strong> ${state.shopName || 'Nova Shop'}</div>
+            <div><strong>الخدام:</strong> ${report.cashierName}</div>
+            <div><strong>الخدام الجديد:</strong> ${report.nextCashierName}</div>
+            <div><strong>بداية النوبة:</strong> ${new Date(report.startedAt).toLocaleString('ar-MA')}</div>
+            <div><strong>نهاية النوبة:</strong> ${new Date(report.endedAt).toLocaleString('ar-MA')}</div>
+          </div>
+          <div style="border-top:1px dashed #000; border-bottom:1px dashed #000; margin:8px 0; padding:6px 0; font-size:11px;">
+            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span>عدد الفواتير:</span>
+              <strong>${report.salesCount}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+              <span>عدد القطع المباعة:</span>
+              <strong>${report.itemsCount}</strong>
+            </div>
+            <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:900; margin-top:4px; padding-top:4px; border-top:1px solid #000;">
+              <span>طوطال لاكيص:</span>
+              <span>${fmtMoney(report.total)}</span>
+            </div>
+          </div>
+          <div style="margin-top:12px; font-size:10px; text-align:center;">
+            <p style="margin-bottom:18px;">إمضاء الخدام: ........................</p>
+            <p>إمضاء المدير: ........................</p>
+          </div>
+        </div>`;
+      window.print();
+    }
+
+    async function confirmSwitchCashier() {
+      const stats = getCurrentShiftStats();
+      const inputName = (document.getElementById('newCashierNameInput').value || '').trim();
+      const nextCashierName = inputName || `الخدام ${state.shifts.length + 2}`;
+      const endedAt = new Date().toISOString();
+
+      const report = {
+        id: `Z-${Date.now().toString().slice(-6)}`,
+        cashierName: state.currentCashier || 'الخدام 1',
+        nextCashierName,
+        startedAt: state.shiftStartedAt || endedAt,
+        endedAt,
+        salesCount: stats.salesCount,
+        itemsCount: stats.itemsCount,
+        total: stats.total
+      };
+
+      state.shifts.unshift(report);
+      state.currentCashier = nextCashierName;
+      state.shiftStartedAt = new Date(Date.now() + 1000).toISOString();
+      document.getElementById('switchCashierModal').classList.add('hidden');
+      await saveToIDB();
+      renderAll();
+      showToast(`تم تصفية لاكيص لـ ${report.cashierName} (${fmtMoney(report.total)})`, 'success');
+      setTimeout(() => printShiftZReport(report), 200);
+    }
+
     function printLastReceipt() {
       const sale = state.sales[0];
       if (!sale) {
@@ -1023,6 +1204,7 @@
             <div><strong>${state.shopName || 'Nova Shop'}</strong></div>
             <div>الوصل: ${sale.id}</div>
             <div>التاريخ: ${new Date(sale.at).toLocaleString('ar-MA')}</div>
+            ${sale.cashier ? `<div>الخدام: ${sale.cashier}</div>` : ''}
           </div>
           <table style="width:100%; border-collapse:collapse; font-size:10px; border-top:1px solid #000; border-bottom:1px solid #000;">
             <thead>
@@ -1038,6 +1220,15 @@
             <span>المجموع:</span>
             <span>${fmtMoney(sale.total)}</span>
           </div>
+          ${sale.paid > 0 ? `
+          <div style="display:flex; justify-content:space-between; font-size:11px; margin-top:3px;">
+            <span>المدفوع:</span>
+            <span>${fmtMoney(sale.paid)}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-weight:800; font-size:11px; margin-top:2px;">
+            <span>الباقي (الصرف):</span>
+            <span>${fmtMoney(sale.change)}</span>
+          </div>` : ''}
           <p style="text-align:center; font-size:10px; margin-top:10px; border-top:1px dashed #000; padding-top:4px;">
             ${state.receiptFooter || 'شكراً لزيارتكم'}
           </p>
@@ -1108,17 +1299,19 @@
       grid.innerHTML = filtered.map(p => {
         const isLow = Number(p.shopQty) <= Number(p.minStock);
         const outOfStock = Number(p.shopQty) <= 0;
+        const sellPrice = p.isCigaretteWholesale ? Number(p.wholesalePrice) : Number(p.retailPrice);
         return `
           <button type="button" onclick="addToCart('${p.id}')" ${outOfStock ? 'disabled' : ''}
             class="glass-card rounded-2xl p-3 text-right flex flex-col justify-between transition hover:-translate-y-0.5 hover:shadow-md ${isLow ? 'ring-2 ring-rose-500 bg-rose-50/40' : ''} ${outOfStock ? 'opacity-50 cursor-not-allowed' : ''}">
-            <div class="w-full h-24 rounded-xl bg-slate-100 overflow-hidden mb-2 flex items-center justify-center">
+            <div class="w-full h-24 rounded-xl bg-slate-100 overflow-hidden mb-2 flex items-center justify-center relative">
               ${p.photo
                 ? `<img src="${p.photo}" alt="${p.name}" class="w-full h-full object-cover" />`
                 : `<span class="text-2xl font-extrabold text-slate-300">NS</span>`}
+              ${p.isCigaretteWholesale ? `<span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-amber-500 text-white text-[9px] font-extrabold">طروسة جملة</span>` : ''}
             </div>
             <p class="font-extrabold text-xs sm:text-sm text-slate-900 line-clamp-2">${p.name}</p>
             <div class="flex items-center justify-between mt-2 w-full">
-              <span class="font-extrabold text-indigo-600 text-xs sm:text-sm">${fmtMoney(p.retailPrice)}</span>
+              <span class="font-extrabold text-indigo-600 text-xs sm:text-sm">${fmtMoney(sellPrice)}</span>
               <span class="px-1.5 py-0.5 rounded-lg text-[10px] font-extrabold ${isLow ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-600'}">
                 ${p.shopQty}
               </span>
@@ -1135,6 +1328,7 @@
         showToast('هاد السلعة سالات من المحل', 'error');
         return;
       }
+      const sellPrice = p.isCigaretteWholesale ? Number(p.wholesalePrice) : Number(p.retailPrice);
       const existing = state.cart.find(c => c.id === id);
       if (existing) {
         if (existing.qty + 1 > p.shopQty) {
@@ -1144,7 +1338,7 @@
         }
         existing.qty += 1;
       } else {
-        state.cart.push({ id: p.id, name: p.name, price: Number(p.retailPrice), qty: 1 });
+        state.cart.push({ id: p.id, name: p.name, price: sellPrice, qty: 1 });
       }
       playBeep(true);
       renderCart();
@@ -1202,6 +1396,30 @@
       if (countEl) countEl.textContent = String(count);
       if (totalEl) totalEl.textContent = fmtMoney(total);
       if (btn) btn.disabled = false;
+      updateChangeDisplay(total);
+    }
+
+    function updateChangeDisplay(forcedTotal) {
+      const paidInput = document.getElementById('amountPaidInput');
+      const changeEl = document.getElementById('changeDueDisplay');
+      if (!paidInput || !changeEl) return;
+      const total = typeof forcedTotal === 'number'
+        ? forcedTotal
+        : state.cart.reduce((s, c) => s + c.qty * c.price, 0);
+      const paid = parseFloat(paidInput.value) || 0;
+      if (paid <= 0) {
+        changeEl.textContent = fmtMoney(0);
+        changeEl.className = 'font-extrabold text-emerald-600';
+        return;
+      }
+      const change = paid - total;
+      if (change < 0) {
+        changeEl.textContent = `ناقص ${fmtMoney(Math.abs(change))}`;
+        changeEl.className = 'font-extrabold text-rose-600';
+      } else {
+        changeEl.textContent = fmtMoney(change);
+        changeEl.className = 'font-extrabold text-emerald-600';
+      }
     }
 
     async function checkout() {
@@ -1218,22 +1436,31 @@
         total += item.qty * item.price;
         itemsCount += item.qty;
       }
+      const paidInput = document.getElementById('amountPaidInput');
+      const paid = parseFloat(paidInput?.value || '') || total;
+      const change = Math.max(0, paid - total);
       state.sales.unshift({
         id: `F-${Date.now().toString().slice(-6)}`,
         at: new Date().toISOString(),
+        cashier: state.currentCashier || 'الخدام 1',
         itemsCount,
         total,
+        paid,
+        change,
         items: structuredClone(state.cart)
       });
       state.cart = [];
+      if (paidInput) paidInput.value = '';
       await saveToIDB();
       playBeep(true);
       showToast('تم إتمام البيع وخصم السلعة من المحل', 'success');
       renderAll();
+      setTimeout(() => printLastReceipt(), 200);
     }
 
     function renderAll() {
       renderLowStockAlerts();
+      renderShiftSummaryUI();
       renderPOS();
       renderCart();
       renderRecentSales();
@@ -1265,14 +1492,19 @@
       let totalRetail = 0;
       tbody.innerHTML = state.products.map(p => {
         const isLow = Number(p.shopQty) <= Number(p.minStock);
-        totalRetail += Number(p.shopQty) * Number(p.retailPrice);
+        const upc = Math.max(1, Number(p.unitsPerCarton) || 1);
+        const sellPrice = p.isCigaretteWholesale ? Number(p.wholesalePrice) : Number(p.retailPrice);
+        totalRetail += Number(p.shopQty) * sellPrice;
         return `
           <tr class="${isLow ? 'bg-rose-50/70' : 'hover:bg-slate-50'}">
-            <td class="p-3.5 font-extrabold text-slate-900">${p.name}</td>
+            <td class="p-3.5 font-extrabold text-slate-900">
+              ${p.name}
+              ${p.isCigaretteWholesale ? `<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">طروسة جملة</span>` : ''}
+            </td>
             <td class="p-3.5 text-slate-500 font-mono text-xs">${p.barcode || '—'}</td>
-            <td class="p-3.5 font-extrabold ${isLow ? 'text-rose-600' : 'text-slate-800'}">${p.shopQty}</td>
+            <td class="p-3.5 font-extrabold ${isLow ? 'text-rose-600' : 'text-slate-800'}">${fmtShopCartons(p.shopQty, upc)}</td>
             <td class="p-3.5 text-slate-600">${p.minStock}</td>
-            <td class="p-3.5 font-bold text-indigo-600">${fmtMoney(p.retailPrice)}</td>
+            <td class="p-3.5 font-bold text-indigo-600">${fmtMoney(sellPrice)}</td>
             <td class="p-3.5">
               <span class="px-2.5 py-1 rounded-full text-xs font-extrabold ${isLow ? 'bg-rose-600 text-white' : 'bg-emerald-100 text-emerald-800'}">
                 ${isLow ? 'قريب يسالي!' : 'جيد'}
@@ -1318,11 +1550,14 @@
         const depotSum = Number(p.depotQty) * Number(p.wholesalePrice);
         return `
           <tr class="${isLow ? 'bg-rose-50/70' : 'hover:bg-slate-50'}">
-            <td class="p-3.5 font-extrabold text-slate-900">${p.name}</td>
+            <td class="p-3.5 font-extrabold text-slate-900">
+              ${p.name}
+              ${p.isCigaretteWholesale ? `<span class="mr-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold">طروسة جملة</span>` : ''}
+            </td>
             <td class="p-3.5 bg-indigo-50/40 font-extrabold text-indigo-900">${p.depotQty} كرطونة</td>
             <td class="p-3.5 bg-indigo-50/40 font-bold text-indigo-700">${fmtMoney(p.wholesalePrice)}</td>
             <td class="p-3.5 bg-indigo-50/40 font-extrabold text-indigo-900">${fmtMoney(depotSum)}</td>
-            <td class="p-3.5 bg-sky-50/40 font-extrabold ${isLow ? 'text-rose-600' : 'text-sky-900'}">${p.shopQty} حبة</td>
+            <td class="p-3.5 bg-sky-50/40 font-extrabold ${isLow ? 'text-rose-600' : 'text-sky-900'}">${fmtShopCartons(p.shopQty, upc)}</td>
             <td class="p-3.5 bg-sky-50/40 font-bold text-sky-700">${fmtMoney(p.retailPrice)}</td>
             <td class="p-3.5 font-bold text-amber-700">${upc}</td>
             <td class="p-3.5 text-slate-600">${p.minStock}</td>
@@ -1365,6 +1600,7 @@
       document.getElementById('prodDepotQty').value = p.depotQty;
       document.getElementById('prodShopQty').value = p.shopQty;
       document.getElementById('prodUnitsPerCarton').value = Math.max(1, Number(p.unitsPerCarton) || 1);
+      document.getElementById('prodIsCigaretteWholesale').checked = Boolean(p.isCigaretteWholesale);
       document.getElementById('prodWholesale').value = p.wholesalePrice;
       document.getElementById('prodRetail').value = p.retailPrice;
       document.getElementById('prodMinStock').value = p.minStock;
@@ -1548,6 +1784,10 @@
       document.getElementById('cancelPinBtn').addEventListener('click', () => document.getElementById('pinModal').classList.add('hidden'));
       document.getElementById('confirmPinBtn').addEventListener('click', confirmPin);
 
+      document.getElementById('switchCashierBtn').addEventListener('click', openSwitchCashierModal);
+      document.getElementById('cancelSwitchCashierBtn').addEventListener('click', () => document.getElementById('switchCashierModal').classList.add('hidden'));
+      document.getElementById('confirmSwitchCashierBtn').addEventListener('click', confirmSwitchCashier);
+
       document.getElementById('soundToggleBtn').addEventListener('click', async () => {
         state.soundEnabled = !state.soundEnabled;
         document.getElementById('soundLabel').textContent = state.soundEnabled ? 'الصوت: مفعل' : 'الصوت: مطفي';
@@ -1559,7 +1799,13 @@
       document.getElementById('goToShopStockBtn').addEventListener('click', () => switchTab('shop-stock'));
 
       document.getElementById('posSearchInput').addEventListener('input', renderPOS);
-      document.getElementById('clearCartBtn').addEventListener('click', () => { state.cart = []; renderCart(); });
+      document.getElementById('amountPaidInput').addEventListener('input', () => updateChangeDisplay());
+      document.getElementById('clearCartBtn').addEventListener('click', () => {
+        state.cart = [];
+        const paidInput = document.getElementById('amountPaidInput');
+        if (paidInput) paidInput.value = '';
+        renderCart();
+      });
       document.getElementById('checkoutBtn').addEventListener('click', checkout);
 
       // Thermal Printer & PWA
@@ -1616,6 +1862,9 @@
         if (remote.updatedAt && (!state.lastSavedAt || remote.updatedAt > state.lastSavedAt)) {
           state.products = remote.products;
           state.sales = Array.isArray(remote.sales) ? remote.sales : state.sales;
+          if (Array.isArray(remote.shifts)) state.shifts = remote.shifts;
+          if (remote.currentCashier) state.currentCashier = remote.currentCashier;
+          if (remote.shiftStartedAt) state.shiftStartedAt = remote.shiftStartedAt;
           if (remote.managerPin) state.managerPin = remote.managerPin;
           if (remote.shopName) state.shopName = remote.shopName;
           if (remote.receiptFooter) state.receiptFooter = remote.receiptFooter;
@@ -1682,6 +1931,7 @@
           depotQty: Math.max(0, Number(document.getElementById('prodDepotQty').value)),
           shopQty: Math.max(0, Number(document.getElementById('prodShopQty').value)),
           unitsPerCarton: Math.max(1, Number(document.getElementById('prodUnitsPerCarton').value) || 1),
+          isCigaretteWholesale: Boolean(document.getElementById('prodIsCigaretteWholesale').checked),
           wholesalePrice: Math.max(0, Number(document.getElementById('prodWholesale').value)),
           retailPrice: Math.max(0, Number(document.getElementById('prodRetail').value)),
           minStock: Math.max(0, Number(document.getElementById('prodMinStock').value)),
@@ -1708,6 +1958,9 @@
           exportedAt: new Date().toISOString(),
           products: state.products,
           sales: state.sales,
+          shifts: state.shifts,
+          currentCashier: state.currentCashier,
+          shiftStartedAt: state.shiftStartedAt,
           managerPin: state.managerPin
         }, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
@@ -1727,6 +1980,9 @@
           if (!Array.isArray(data.products)) throw new Error('Invalid format');
           state.products = data.products;
           state.sales = Array.isArray(data.sales) ? data.sales : [];
+          if (Array.isArray(data.shifts)) state.shifts = data.shifts;
+          if (data.currentCashier) state.currentCashier = data.currentCashier;
+          if (data.shiftStartedAt) state.shiftStartedAt = data.shiftStartedAt;
           if (data.managerPin) state.managerPin = String(data.managerPin);
           await saveToIDB();
           renderAll();
